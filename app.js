@@ -6,8 +6,7 @@ const dollars = new Intl.NumberFormat(undefined, {style: "currency", currency: "
 const details = document.querySelector(".workspace-details");
 const search = document.querySelector("#pool-search");
 const globalSearch = document.querySelector("#global-search");
-const isHosted = /^\/hackathon(?:\/|$)/.test(location.pathname);
-if (isHosted) document.querySelector("#hosted-sign-out")?.removeAttribute("hidden");
+
 for (const link of document.querySelectorAll('nav a[href="#research"]')) {
   link.addEventListener("click", () => { document.querySelector("#research").open = true; });
 }
@@ -575,7 +574,7 @@ analyzeButton.addEventListener("click",async()=>{
     const response=await fetch("./api/analyze",{method:"POST",credentials:"same-origin",referrerPolicy:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({pool,model})});
     const result=await response.json().catch(()=>({}));
     if(ticket!==analysisTicket) return;
-    if(response.status===401 || response.status===403) throw Error("Sign in to the private preview again, then retry.");
+    if(response.status===401 || response.status===403) throw Error("Analysis is not available for this request.");
     if(!response.ok) throw Error(result.error || "Analysis is temporarily unavailable.");
     if(result.pool!==pool||result.model!==model||result.status!=="available") throw Error("Analysis could not be matched to the selected pool and model.");
     state.textContent=identity(pool)+" · "+analyzeModel.selectedOptions[0].textContent+(result.cached?" · Recent analysis":"");

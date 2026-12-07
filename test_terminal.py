@@ -292,6 +292,23 @@ class DiscoveryTest(unittest.TestCase):
             address("2"*32)
 
 
+
+
+class PublicAnalysisBudgetTests(unittest.TestCase):
+    def test_concurrent_reservations_and_next_day(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from terminal import reserve_public_call
+        with TemporaryDirectory() as directory:
+            db = Path(directory) / "quota.sqlite3"
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                results = list(pool.map(lambda _: reserve_public_call(db, 86400), range(32)))
+            self.assertEqual(sum(results), 16)
+            self.assertFalse(reserve_public_call(db, 86400))
+            self.assertTrue(reserve_public_call(db, 172800))
+
+
 if __name__ == "__main__":
     unittest.main()
 

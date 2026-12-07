@@ -539,7 +539,26 @@ def review_tick(state, now, budget, last_interest, request_review):
     return state["result"]
 
 
-def serve(key, rpc_url, port=8765, paper_db=None, model_key=None, model=None, journal_db=None, *, demo_key=None, model_provider="openai", model_budget=None):
+from contextlib import closing
+
+
+def reserve_public_call(path, now=None):
+    """Count attempts before sending, including failed attempts; persist across restarts."""
+    day = int(time.time() if now is None else now) // 86400
+    with closing(sqlite3.connect(path, timeout=2)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS public_analysis_quota (day INTEGER PRIMARY KEY, attempts INTEGER NOT NULL)")
+        db.execute("DELETE FROM public_analysis_quota WHERE day < ?", (day - 7,))
+        row = db.execute("SELECT attempts FROM public_analysis_quota WHERE day = ?", (day,)).fetchone()
+        if row and row[0] >= 16:
+            return False
+        db.execute(
+            "INSERT INTO public_analysis_quota VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET attempts=attempts+1",
+            (day,))
+        return True
+
+
+def serve(key, rpc_url, port=8765, paper_db=None, model_key=None, model=None, journal_db=None, *, demo_key=None, model_provider="openai", model_budget=None, public_quota=None):
     if model_budget is not None and (type(model_budget) is not int or not 1 <= model_budget <= 24):
         raise ValueError("Invalid preview model budget")
     if urlsplit(rpc_url).scheme != "https" or not urlsplit(rpc_url).hostname:
@@ -555,6 +574,8 @@ def serve(key, rpc_url, port=8765, paper_db=None, model_key=None, model=None, jo
     analysis_lock = threading.Lock()
     manual = {"attempts":0,"until":0,"cache":OrderedDict()}
     models = ([model]+sorted(DEEPSEEK_MODELS-{model}) if model_provider=="deepseek" else [model]) if model_key and model else []
+    if public_quota is not None:
+        models = [model] if model_provider == "deepseek" and model == "deepseek-flash" and model_key else []
     # Keep a portion of the same capped model budget available for deliberate clicks.
     auto_budget = max(1,model_budget-4) if model_budget is not None else None
 
@@ -578,10 +599,17 @@ def serve(key, rpc_url, port=8765, paper_db=None, model_key=None, model=None, jo
             cached = manual["cache"].get(cache_key)
             if cached and cached[0]>now:
                 return 200, {**cached[1],"cached":True}
-            if model_budget is not None and reviews["attempts"]+manual["attempts"] >= model_budget:
+            if public_quota is None and model_budget is not None and reviews["attempts"]+manual["attempts"] >= model_budget:
                 return 429, {"error":"The preview's analysis budget is used up."}
             if now < manual["until"]:
                 return 429, {"error":"Please wait a moment before running another analysis."}
+            if public_quota is not None:
+                try:
+                    allowed = reserve_public_call(public_quota)
+                except (OSError, sqlite3.Error):
+                    return 503, {"error":"Public AI quota is temporarily unavailable."}
+                if not allowed:
+                    return 429, {"error":"Daily public AI limit reached. It resets at midnight UTC."}
             manual["attempts"] += 1
             manual["until"] = now+20
             try:
@@ -590,7 +618,7 @@ def serve(key, rpc_url, port=8765, paper_db=None, model_key=None, model=None, jo
                 return 502, {"error":"This model did not return a usable analysis. Try again shortly."}
             if result.get("status")!="available" or result.get("pool")!=pool or result.get("model")!=choice:
                 return 502, {"error":"The model did not return verified evidence for this pool."}
-            manual["cache"][cache_key] = (now+180,result)
+            manual["cache"][cache_key] = (now+(600 if public_quota is not None else 180),result)
             manual["cache"].move_to_end(cache_key)
             while len(manual["cache"])>24: manual["cache"].popitem(last=False)
             return 200, result
@@ -705,7 +733,7 @@ def serve(key, rpc_url, port=8765, paper_db=None, model_key=None, model=None, jo
                     pool["history"] = series.copy()
                 if paper_db:
                     snapshot["paper"] = evaluate(paper_db,snapshot)
-                if model_key and model:
+                if model_key and model and public_quota is None:
                     with lock:
                         last_interest=store["last_interest"]
                     with analysis_lock:
@@ -777,6 +805,10 @@ def hosted_preview_settings(env):
                for base in paths for path in (base,Path(str(base)+"-wal"),Path(str(base)+"-shm"),Path(str(base)+"-journal"))):
             raise ValueError("Hosted preview database files must be regular dedicated files")
         settings.update(paper_db=str(paths[0]),journal_db=str(paths[1]))
+    if env.get("FOMO_PUBLIC_ANALYSIS") == "1":
+        if not state or state != PREVIEW_STATE:
+            raise ValueError("Public analysis requires its dedicated state directory")
+        settings["public_quota"] = str(root/"analysis-quota.sqlite3")
     key = env.get("FOMO_RESEARCH_API_KEY")
     credential_dir = env.get("CREDENTIALS_DIRECTORY")
     if credential_dir:

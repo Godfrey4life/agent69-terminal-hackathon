@@ -2,13 +2,13 @@
 
 A standalone Solana research terminal for the [Superteam Long-Tail AI Agents with CoinGecko Data hackathon](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/). It is separate from the production Agent69Markets platform. It has no wallet connection, order execution, customer data, or trading credentials. Paper trading uses virtual funds only.
 
-**Hosted demo:** [Agent69 Terminal](https://agent69markets.com/hackathon/) (private reviewer sign-in). The source in this repository runs locally without a preview login.
+**Hosted demo:** [Agent69 Terminal](https://agent69markets.com/hackathon/) (no sign-in required). The source in this repository runs locally without a preview login.
 
 ## What it does
 
 - Discover and filter recently created Solana pools, select an exact pool, and view provider OHLCV candles in the chart.
 - Verify the exact SPL or Token-2022 mint on Solana. Display source times, mint and freeze authority, valuation provenance, and token age or a labeled minimum age where the mint date is unknown.
-- Optionally run one-click AI analysis on the selected pool or allow a bounded background reviewer to save evidence-backed recommendations. The app validates cited fields against the supplied market data. AI analysis does not execute trades or drive the paper ledger.
+- Optionally run one-click AI analysis on the selected pool or allow a bounded background reviewer to save evidence-backed recommendations. The app validates cited fields against the supplied market data. AI analysis does not execute trades or drive the paper ledger. The hosted demo offers DeepSeek Flash for a limited number of guest requests per UTC day; local runs use your configured provider.
 - Optionally retain watchlist, alert, and simulated trade records in local SQLite files. No external database or JavaScript build is needed.
 
 The pool feed is a sample, not coverage of every Solana market. Estimated valuation is not a reported circulating market cap. A verified mint is not an endorsement. Stale snapshots and missing evidence are labeled.

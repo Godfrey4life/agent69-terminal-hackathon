@@ -1,6 +1,6 @@
 # Demo checklist
 
-1. Open the [private hosted demo](https://agent69markets.com/hackathon/) with reviewer access, or run the source locally as described in the [README](README.md).
+1. Open the [public hosted demo](https://agent69markets.com/hackathon/) without signing in, or run the source locally as described in the [README](README.md).
 2. In the Market Screener, apply a quick filter and an advanced bound. Select a pool and show its ticker, right-hand market metrics, source time, and exact Solana mint evidence.
 3. Show a real historical candle for the selected pool. If the pool has limited history or the provider is unavailable, label that limitation rather than substituting a fixture.
 4. In the chart header, choose a configured model and click **AI Analyze**. Show the returned evidence fields and observation time. The daily cards show saved recommendations, not every manual analysis.
