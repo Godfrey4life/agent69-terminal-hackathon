@@ -1,0 +1,5 @@
+TradingView Lightweight Charts
+Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
+
+Source: https://github.com/tradingview/lightweight-charts/tree/v5.2.0
+Artifact: lightweight-charts@5.2.0 dist/lightweight-charts.standalone.production.js

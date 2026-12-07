@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent69 Terminal | Hackathon</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./lightweight-charts-5.2.0.js" defer></script>
+  <script src="./agent69-chart.js" defer></script>
+  <script src="./chart-workspace.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Terminal navigation">
+    <a class="brand" href="./"><svg class="brand-mascot" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="purple" x2=".8" y2="1">
+      <stop stop-color="#be69ff"/>
+      <stop offset=".48" stop-color="#8429ff"/>
+      <stop offset="1" stop-color="#5920c7"/>
+    </linearGradient>
+  </defs>
+  <path fill="#5412ad" d="M10 29c-6-4-10 1-8 9 1 5 4 8 10 7l4-6zm44 0c6-4 10 1 8 9-1 5-4 8-10 7l-4-6z"/>
+  <path fill="url(#purple)" d="M9 34c0-10 4-16 8-20l2-9 8 5a32 32 0 0 1 10 0l8-5 3 9c5 5 8 11 8 20 0 17-10 25-24 25S9 51 9 34Z"/>
+  <path fill="#150724" d="M14 36c0-8 5-13 11-13 3 0 4 3 7 3s4-3 7-3c6 0 11 5 11 13 0 12-9 16-18 16s-18-4-18-16Z"/>
+  <path fill="#b673ff" d="M20 33c0-3 3-4 6-3s5 3 4 5-4 3-7 2c-2-1-3-2-3-4Zm24 0c0-3-3-4-6-3s-5 3-4 5 4 3 7 2c2-1 3-2 3-4Z"/>
+  <path d="M28 43c2 2 6 2 8 0" fill="none" stroke="#d6a1ff" stroke-width="2" stroke-linecap="round"/>
+</svg><span>AGENT69<small>Terminal</small></span></a>
+    <nav aria-label="Workspace">
+      <a href="#terminal" class="active" aria-current="page"><span aria-hidden="true">&#x2302;</span>Terminal</a>
+      <a href="#screener"><span aria-hidden="true">&#x25A4;</span>Market Screener</a>
+      <a href="#research"><span aria-hidden="true">&#x2726;</span>AI Research</a>
+      <a href="#paper"><span aria-hidden="true">&#x25A3;</span>Paper Trading</a>
+      <a href="#journal"><span aria-hidden="true">&#x2606;</span>Watchlist &amp; Alerts</a>
+    </nav>
+    <p class="rail-foot">Agent69 Terminal<br>Hackathon edition</p>
+  </aside>
+  <main id="terminal">
+    <header class="topbar">
+      <label class="global-search"><span aria-hidden="true">&#x2315;</span><input id="global-search" type="search" aria-label="Search markets by token, mint, or pool" placeholder="Search tokens, pools or contracts&#8230;"></label>
+      <div class="top-actions"><span class="pill">Paper only</span><a id="hosted-sign-out" class="sign-out" href="./sign-out" hidden>Sign out</a></div>
+    </header>
+    <div class="mode-strip"><span class="mode-active">Spot &#183; Solana</span><span class="mode-labels">Preview workspace &middot; No real orders</span></div>
+    <section class="panel view-heading" id="view-heading" hidden><h1 id="view-title"></h1><p id="view-description"></p><p id="view-empty" role="status" hidden></p><a href="#terminal">Return to Terminal</a></section>
+    <section class="panel review-card" id="research-preview" aria-label="Daily recommendations" hidden></section>
+    <section id="screener" class="panel pool-screener" aria-labelledby="screen-title">
+      <div class="section-header"><h2 id="screen-title">Market Screener</h2><span id="screen-count" role="status"></span></div>
+      <div id="screen-quick" class="screen-quick" role="group" aria-label="Quick screens">
+        <button type="button" data-screen="all" aria-pressed="true">All Markets</button>
+        <button type="button" data-screen="new" aria-pressed="false">New Pools</button>
+        <button type="button" data-screen="liquid" aria-pressed="false">High Liquidity</button>
+        <button type="button" data-screen="buy" aria-pressed="false">Strong Buy Pressure</button>
+        <button type="button" data-screen="sell" aria-pressed="false">Strong Sell Pressure</button>
+        <button type="button" data-screen="gems" aria-pressed="false" title="Market cap $0.01 to $1M and at least $25K pool liquidity">Low Cap Gems</button>
+        <button type="button" data-screen="trending" aria-pressed="false" title="At least +10% price change and $100K volume over 24h">Trending Tokens</button>
+        <button type="button" data-screen="verified" aria-pressed="false">Verified Mint</button>
+      </div>
+      <details>
+        <summary>Filters and sorting</summary>
+        <form id="screen-filters" class="screen-filters">
+          <label>Min. liquidity (USD) <input name="liquidity" type="number" min="0" step="any"></label>
+          <label>Min. 24h volume (USD) <input name="volume_24h" type="number" min="0" step="any"></label>
+          <label>Max. market cap (USD) <input name="market_cap" type="number" min="0" step="any"></label>
+          <label>Max. FDV (USD) <input name="fdv" type="number" min="0" step="any"></label>
+          <label>Min. 24h change (%) <input name="change_24h" type="number" step="any"></label>
+          <label>Max. pool age (hours) <input name="age" type="number" min="0" step="any"></label>
+          <label>Sort by <select name="sort"><option value="">Discovery order</option><option value="liquidity">Liquidity</option><option value="volume_24h">24h volume</option><option value="market_cap">Market cap</option><option value="change_24h">24h change</option><option value="age">Pool age</option></select></label>
+          <label>Direction <select name="direction"><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
+          <button type="reset">Reset filters</button>
+        </form>
+        <p>New Pools uses pool age up to 24 hours. High Liquidity requires at least $100,000. Pressure uses at least 60% of reported 24h transaction counts. Filters exclude pools with missing evidence.</p>
+      </details>
+    </section>
+    <div class="workspace">
+      <section id="discovery" aria-labelledby="discovery-title">
+        <div class="section-header">
+          <h1 id="discovery-title">Markets</h1>
+          <button id="refresh" type="button">Refresh</button>
+        </div>
+        <p id="status" role="status">Loading market observations…</p>
+        <p class="source">Powered by <a href="https://www.coingecko.com/en/api/">Coingecko API</a></p>
+        <label class="pool-search">Filter pools <input id="pool-search" type="search" placeholder="Name, mint, or address"></label>
+        <div id="pools" aria-label="Recent pools"></div>
+      </section>
+      <div class="workspace-center">
+      <section id="market" aria-label="Selected pool">
+        <div class="market-head">
+          <div id="market-summary"><h2>Selected pool</h2></div>
+          <div class="analyze-bar" aria-label="AI analysis controls">
+            <button id="analyze" type="button" disabled>&#x2726; AI Analyze</button>
+            <label for="analyze-model" class="subtle">Model</label>
+            <select id="analyze-model" aria-label="Analysis model" disabled><option>No model available</option></select>
+          </div>
+        </div>
+        <div class="chart-toolbar"><div id="chart-controls" aria-label="Chart controls"></div><p id="chart-status" role="status">Waiting for market observations.</p></div>
+        <div class="chart-pane"><div id="market-chart" aria-label="Closed Solana pool candles and volume" role="img"></div><p id="chart-empty" class="chart-empty">Waiting for market observations.</p></div>
+      </section>
+      <section id="manual-review" aria-label="On-demand pool analysis" hidden></section>
+      <details id="research" hidden>
+        <summary>AI research</summary>
+        <div id="research-content"></div>
+      </details>
+      </div>
+      <aside class="workspace-details" aria-label="Simulation and alerts" hidden>
+        <section id="paper" aria-label="Paper simulation" hidden></section>
+        <section id="journal" aria-label="Watchlist and alerts" hidden></section>
+      </aside>
+    </div>
+    <footer>Mint evidence from <a href="https://solana.com/docs/rpc/http/getmultipleaccounts">Solana RPC</a></footer>
+  </main>
+</div>
+</body>
+</html>
